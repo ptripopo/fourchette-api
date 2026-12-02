@@ -2,6 +2,7 @@ import type { DatabaseSync } from 'node:sqlite'
 import { isRejection, reject } from '../rejection.ts'
 import type { Rejection } from '../rejection.ts'
 import type { LineStatus, Order, OrderLine } from '../types.ts'
+import { kitchenStarted } from './tickets.ts'
 
 export const ALLERGENS = ['gluten', 'lait', 'œuf', 'arachide', 'fruits à coque', 'poisson']
 
@@ -122,7 +123,11 @@ export function cancelLine(db: DatabaseSync, orderId: number, lineId: number): O
   const line = findLine(order, lineId)
   if (isRejection(line)) return line
   if (line.status === 'draft') db.prepare('DELETE FROM lines WHERE id = ?').run(lineId)
-  if (line.status === 'sent') db.prepare('UPDATE lines SET cancelled = 1 WHERE id = ?').run(lineId)
+  if (line.status === 'sent') {
+    // Un plat que la cuisine a commencé ne disparaît pas de son ticket.
+    if (kitchenStarted(db, lineId)) return reject(409, 'La cuisine a déjà commencé ce plat')
+    db.prepare('UPDATE lines SET cancelled = 1 WHERE id = ?').run(lineId)
+  }
   return readOrder(db, orderId)
 }
 

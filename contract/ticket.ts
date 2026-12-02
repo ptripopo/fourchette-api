@@ -5,6 +5,8 @@ export type Line = {
   note: string | null
   struck?: boolean
   mark?: string | null // texte court affiché à côté de la ligne
+  contains?: string[] // parmi les allergies déclarées de la table, celles que le plat contient ; absent si aucune
+  traces?: string[] // parmi les allergies déclarées de la table, celles dont le plat peut contenir des traces (hors contains) ; absent si aucune
 }
 
 export type Banner = { level: 'alert' | 'info'; text: string }
@@ -16,6 +18,7 @@ export type Ticket = {
   number: number // numéro d'envoi
   table: number
   status: TicketStatus
+  allergies?: string[] // déclarées sur la commande de la table, lues à chaque demande ; absent si aucune
   lines: Line[]
   banner?: Banner | null
 }
