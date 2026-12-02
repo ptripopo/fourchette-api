@@ -68,6 +68,22 @@ function toTicket(db: DatabaseSync, row: TicketRow): Ticket {
   }
 }
 
+// Vrai si la ligne est un plat de la cuisine dont le ticket n'est plus « À faire ». Une boisson, ou une ligne
+// sans ticket, ne bloque jamais rien : le bar n'a pas de suivi.
+export function kitchenStarted(db: DatabaseSync, lineId: number): boolean {
+  const row = db
+    .prepare(
+      `SELECT tickets.status
+       FROM lines
+       JOIN dishes ON dishes.id = lines.dish_id
+       JOIN categories ON categories.name = dishes.category AND categories.station = 'kitchen'
+       JOIN tickets ON tickets.dispatch_number = lines.dispatch
+       WHERE lines.id = ?`,
+    )
+    .get(lineId) as { status: TicketStatus } | undefined
+  return row !== undefined && row.status !== 'todo'
+}
+
 export function createTicket(db: DatabaseSync, dispatchNumber: number): void {
   if (ticketLines(db, dispatchNumber).length === 0) return
   db.prepare('INSERT INTO tickets (dispatch_number) VALUES (?)').run(dispatchNumber)
