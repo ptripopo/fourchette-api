@@ -28,8 +28,9 @@ CREATE TABLE orders (
 );
 
 CREATE TABLE dispatches (
-  number TEXT PRIMARY KEY,
-  order_id INTEGER NOT NULL REFERENCES orders(id)
+  number INTEGER PRIMARY KEY,
+  order_id INTEGER NOT NULL REFERENCES orders(id),
+  status TEXT NOT NULL DEFAULT 'todo' CHECK (status IN ('todo', 'in-progress', 'ready'))
 );
 
 CREATE TABLE lines (
